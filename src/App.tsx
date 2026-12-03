@@ -209,9 +209,10 @@ function App() {
                 Import {importFormat === 'cpp' ? 'C++' : 'JSON'}
               </h2>
               <button
-                className="text-button"
+                className="text-button close-button"
+                aria-label="Close"
                 onClick={() => setImportFormat(null)}>
-                Close
+                ×
               </button>
             </div>
             <p>

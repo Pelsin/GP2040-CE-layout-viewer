@@ -145,7 +145,7 @@
   margin-top: 10px;
   padding: 16px;
   border: 1px solid #1e283c;
-  border-radius: 2px;
+  border-radius: 4px;
   background: #0f172a;
   color: #e2e8f0;
   font:
@@ -181,6 +181,7 @@
   z-index: 10;
 }
 .modal {
+  border-radius: 8px;
   border: 1px solid #1e283c;
   box-shadow: 0 10px 40px rgb(99 102 241 / 0.2);
   width: min(680px, 100%);
@@ -208,10 +209,16 @@
   margin-top: 12px;
 }
 .modal button {
+  border-radius: 4px;
   border: 1px solid #334155;
   background: #0f172a;
   color: #f1f5f9;
   padding: 10px 16px;
+}
+.modal .close-button {
+  font-size: 26px;
+  line-height: 1;
+  padding: 0 8px;
 }
 .modal .text-button {
   border: 0;
@@ -231,11 +238,20 @@
 }
 .import-side select {
   display: block;
+  width: 100%;
   margin-top: 8px;
-  border: 1px solid #334155;
+  padding: 10px;
+  border: 1.5px solid #334155;
+  border-radius: 3px;
   background: #0f172a;
-  padding: 9px;
-  min-width: 150px;
+  color: #f1f5f9;
+  font-size: 14px;
+  font-weight: 400;
+}
+.import-side select:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px #38bdf880;
+  outline: none;
 }
 .import-code {
   margin-top: 20px;
