@@ -1,7 +1,10 @@
 import './Input.css';
 import React from 'react';
 
-type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+type InputProps = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'onChange'
+> & {
   label: string;
   onChange: (value: number) => void;
 };

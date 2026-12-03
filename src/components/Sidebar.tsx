@@ -1,6 +1,5 @@
-import {useState} from 'react';
-import {ElementShape, ElementType, Layout} from '../types';
-import {createEnumRecord, transformDefStringToLayout} from '../utils';
+import {Element, ElementShape, ElementType, Layout} from '../types';
+import {createEnumRecord} from '../utils';
 import Input from './Input';
 import Select from './Select';
 import './Sidebar.css';
@@ -8,9 +7,10 @@ import './Sidebar.css';
 type SidebarProps = {
   layout: Layout;
   setLayout: React.Dispatch<React.SetStateAction<Layout>>;
+  onImport: (format: 'cpp' | 'json') => void;
 };
 
-const DEFAULT_ELEMENT = {
+const DEFAULT_ELEMENT: Element = {
   type: ElementType.GP_ELEMENT_PIN_BUTTON,
   x1: 4,
   y1: 4,
@@ -22,256 +22,110 @@ const DEFAULT_ELEMENT = {
   shape: ElementShape.GP_SHAPE_ELLIPSE,
 };
 
-function Sidebar({layout, setLayout}: SidebarProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [importString, setImportString] = useState('');
-
+function Sidebar({layout, setLayout, onImport}: SidebarProps) {
   const handleChange = (
-    key: 'a' | 'b',
+    side: 'a' | 'b',
     index: number,
-    field: string,
-    value: any,
+    field: keyof Element,
+    value: number,
   ) => {
-    setLayout((prevLayout: Layout) => ({
-      ...prevLayout,
-      [key]: prevLayout[key].map((el, i) =>
-        i === index ? {...el, [field]: value} : el,
+    setLayout(previous => ({
+      ...previous,
+      [side]: previous[side].map((element, i) =>
+        i === index ? {...element, [field]: value} : element,
       ),
     }));
   };
 
-  const handleDelete = (key: 'a' | 'b', index: number) => () =>
-    setLayout((prevLayout: Layout) => ({
-      ...prevLayout,
-      [key]: prevLayout[key].filter((_: unknown, i: number) => i !== index),
-    }));
-
-  const handleAdd = (key: 'a' | 'b') => () => {
-    setLayout((prevLayout: Layout) => ({
-      ...prevLayout,
-      [key]: [...prevLayout[key], DEFAULT_ELEMENT],
-    }));
-  };
-
   return (
-    <div className="sidebar">
-      <div style={{display: 'grid', gap: 20, padding: 20}}>
-        <p>Import custom layout definition</p>
-        <button className="add_button" onClick={() => setIsOpen(true)}>
-          Import
-        </button>
-        {isOpen && (
-          <dialog onClick={() => setIsOpen(false)} className="dialog">
-            <div className="dialog_content" onClick={e => e.stopPropagation()}>
-              <p className="title">Custom import</p>
-              <p>
-                For it to parse correctly the definitions needs to be
-                DEFAULT_BOARD_LAYOUT_A and DEFAULT_BOARD_LAYOUT_B
-              </p>
-              <a
-                href="https://github.com/OpenStickCommunity/GP2040-CE/blob/main/configs/OpenCore0WASD/BoardConfig.h#L133C1-L157C2"
-                target="_blank">
-                Example
-              </a>
-              <textarea
-                rows={20}
-                style={{marginTop: 20, marginBottom: 20}}
-                onChange={e => setImportString(e.target.value)}
-              />
-              <button
-                className="add_button"
-                onClick={() => {
-                  const importLayout = transformDefStringToLayout(importString);
-                  setLayout(importLayout);
-                  setIsOpen(false);
-                  setImportString('');
-                }}>
-                Import
-              </button>
-            </div>
-          </dialog>
-        )}
-
-        <div>
-          <p className="title">Layout A</p>
-          {layout.a.map((el, i) => (
-            <details
-              key={`A-${i}`}
-              style={{display: 'grid', gap: 4, paddingBottom: 10}}>
-              <summary>
-                Element {i + 1}{' '}
-                <button
-                  className="delete_button"
-                  onClick={handleDelete('a', i)}>
-                  x
-                </button>
-              </summary>
-
-              <Select
-                label="Type"
-                value={el.type}
-                onChange={value => {
-                  handleChange('a', i, 'type', value);
-                }}
-                options={createEnumRecord(ElementType)}
-              />
-              <Select
-                label="Shape"
-                value={el.shape}
-                onChange={value => {
-                  handleChange('a', i, 'shape', value);
-                }}
-                options={createEnumRecord(ElementShape)}
-              />
-
-              <div className="input_grid">
-                <Input
-                  label="X1"
-                  type="number"
-                  value={el.x1}
-                  onChange={value => {
-                    handleChange('a', i, 'x1', value);
-                  }}
-                />
-                <Input
-                  label="Y1"
-                  type="number"
-                  value={el.y1}
-                  onChange={value => {
-                    handleChange('a', i, 'y1', value);
-                  }}
-                />
-                <Input
-                  label="X2"
-                  type="number"
-                  value={el.x2}
-                  onChange={value => {
-                    handleChange('a', i, 'x2', value);
-                  }}
-                  min={0}
-                />
-                <Input
-                  label="Y2"
-                  type="number"
-                  value={el.y2}
-                  onChange={value => {
-                    handleChange('a', i, 'y2', value);
-                  }}
-                  min={0}
-                />
-                <Input
-                  label="Value"
-                  type="number"
-                  value={el.value}
-                  onChange={value => {
-                    handleChange('a', i, 'value', value);
-                  }}
-                />
-                <Input
-                  label="Rotation"
-                  type="number"
-                  value={el.rotation || 0}
-                  onChange={value => {
-                    handleChange('a', i, 'rotation', value);
-                  }}
-                />
-              </div>
-            </details>
-          ))}
-          <button className="add_button" onClick={handleAdd('a')}>
-            Add Element
-          </button>
-        </div>
-        <div>
-          <p className="title">Layout B</p>
-          {layout.b.map((el, i) => (
-            <details
-              key={`B-${i}`}
-              style={{display: 'grid', gap: 4, paddingBottom: 10}}>
-              <summary>
-                Element {i + 1}{' '}
-                <button
-                  className="delete_button"
-                  onClick={handleDelete('b', i)}>
-                  x
-                </button>
-              </summary>
-
-              <Select
-                label="Type"
-                value={el.type}
-                onChange={value => {
-                  handleChange('b', i, 'type', value);
-                }}
-                options={createEnumRecord(ElementType)}
-              />
-              <Select
-                label="Shape"
-                value={el.shape}
-                onChange={value => {
-                  handleChange('b', i, 'shape', value);
-                }}
-                options={createEnumRecord(ElementShape)}
-              />
-
-              <div className="input_grid">
-                <Input
-                  label="X1"
-                  type="number"
-                  value={el.x1}
-                  onChange={value => {
-                    handleChange('b', i, 'x1', value);
-                  }}
-                />
-                <Input
-                  label="Y1"
-                  type="number"
-                  value={el.y1}
-                  onChange={value => {
-                    handleChange('b', i, 'y1', value);
-                  }}
-                />
-                <Input
-                  label="X2"
-                  type="number"
-                  value={el.x2}
-                  onChange={value => {
-                    handleChange('b', i, 'x2', value);
-                  }}
-                />
-                <Input
-                  label="Y2"
-                  type="number"
-                  value={el.y2}
-                  onChange={value => {
-                    handleChange('b', i, 'y2', value);
-                  }}
-                />
-                <Input
-                  label="Value"
-                  type="number"
-                  value={el.value}
-                  onChange={value => {
-                    handleChange('b', i, 'value', value);
-                  }}
-                />
-                <Input
-                  label="Rotation"
-                  type="number"
-                  value={el.rotation || 0}
-                  onChange={value => {
-                    handleChange('b', i, 'rotation', value);
-                  }}
-                />
-              </div>
-            </details>
-          ))}
-          <button className="add_button" onClick={handleAdd('b')}>
-            Add Element
-          </button>
+    <aside className="sidebar">
+      <div className="sidebar-heading">
+        <h2>Import Layout</h2>
+        <div className="import-actions">
+          <button onClick={() => onImport('cpp')}>Import C++</button>
+          <button onClick={() => onImport('json')}>Import JSON</button>
         </div>
       </div>
-    </div>
+      {(['a', 'b'] as const).map(side => (
+        <section className="layout-section" key={side}>
+          <div className="section-heading">
+            <h3>Layout {side.toUpperCase()}</h3>
+            <span>{layout[side].length} elements</span>
+          </div>
+          {layout[side].map((element, index) => (
+            <details className="element" key={`${side}-${index}`}>
+              <summary>Element {index + 1}</summary>
+              <div className="element-fields">
+                <Select
+                  label="Type"
+                  value={element.type}
+                  options={createEnumRecord(ElementType)}
+                  onChange={value => handleChange(side, index, 'type', value)}
+                />
+                <Select
+                  label="Shape"
+                  value={element.shape}
+                  options={createEnumRecord(ElementShape)}
+                  onChange={value => handleChange(side, index, 'shape', value)}
+                />
+                <div className="input_grid">
+                  {(
+                    [
+                      'x1',
+                      'y1',
+                      'x2',
+                      'y2',
+                      'value',
+                      'stroke',
+                      'fill',
+                      'rotation',
+                      'angleEnd',
+                      'closed',
+                    ] as const
+                  ).map(field => (
+                    <Input
+                      key={field}
+                      label={
+                        field === 'rotation'
+                          ? 'Angle start'
+                          : field === 'angleEnd'
+                            ? 'Angle end'
+                            : field.toUpperCase()
+                      }
+                      type="number"
+                      value={element[field] ?? 0}
+                      onChange={value =>
+                        handleChange(side, index, field, value)
+                      }
+                    />
+                  ))}
+                </div>
+                <button
+                  className="remove-button"
+                  onClick={() =>
+                    setLayout(previous => ({
+                      ...previous,
+                      [side]: previous[side].filter((_, i) => i !== index),
+                    }))
+                  }>
+                  Remove element
+                </button>
+              </div>
+            </details>
+          ))}
+          <button
+            className="add-button"
+            onClick={() =>
+              setLayout(previous => ({
+                ...previous,
+                [side]: [...previous[side], {...DEFAULT_ELEMENT}],
+              }))
+            }>
+            Add element
+          </button>
+        </section>
+      ))}
+    </aside>
   );
 }
 

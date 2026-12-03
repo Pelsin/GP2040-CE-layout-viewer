@@ -1,7 +1,10 @@
 import React from 'react';
 import './Select.css';
 
-type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
+type SelectProps = Omit<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  'onChange'
+> & {
   label: string;
   options: Record<string, number>;
   onChange: (value: number) => void;
