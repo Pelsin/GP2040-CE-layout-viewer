@@ -1,4 +1,4 @@
-import {Element, ElementShape, ElementType, Layout} from './types';
+import { Element, ElementShape, ElementType, Layout } from './types';
 
 export function createEnumRecord<T extends Record<string, number | string>>(
   enumObj: T,
@@ -97,9 +97,9 @@ export function transformElementsToJson(elements: Element[]): string {
     x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
     stroke: el.stroke, fill: el.fill, value: el.value,
     shape: ElementShape[el.shape],
-    ...(el.rotation ? {angleStart: el.rotation} : {}),
-    ...(el.angleEnd ? {angleEnd: el.angleEnd} : {}),
-    ...(el.closed ? {closed: el.closed} : {}),
+    ...(el.rotation ? { angleStart: el.rotation } : {}),
+    ...(el.angleEnd ? { angleEnd: el.angleEnd } : {}),
+    ...(el.closed ? { closed: el.closed } : {}),
   })), null, 2);
 }
 
@@ -110,24 +110,27 @@ export function transformDefStringToLayout(defString: string): Layout {
     const start = match.index! + match[0].length;
     let depth = 1;
     let end = start;
+
     while (end < defString.length && depth > 0) {
       if (defString[end] === '{') depth++;
       if (defString[end] === '}') depth--;
       end++;
     }
+
     if (depth !== 0) throw new Error(`Layout ${side} has an unclosed definition.`);
     const body = defString.slice(start, end - 1).replace(/\\\s*\n/g, '\n');
     const entries = [...body.matchAll(/\{\s*([^,{}]+)\s*,\s*\{([^{}]*)\}\s*\}/g)];
     const remaining = body.replace(/\{\s*([^,{}]+)\s*,\s*\{([^{}]*)\}\s*\}/g, '').replace(/[\s,]/g, '');
     if (remaining) throw new Error(`Could not parse layout ${side}. Check the element definitions.`);
+
     return entries.map((entry, index) => {
       const values = entry[2].split(',').map(value => value.trim());
       if (values.length < 7 || values.length > 11) throw new Error(`Layout ${side}, element ${index + 1}: expected 7 to 11 fields.`);
       const fields = ['x1', 'y1', 'x2', 'y2', 'stroke', 'fill', 'value', 'shape', 'angleStart', 'angleEnd', 'closed'];
-      return parseElement({type: entry[1].trim(), ...Object.fromEntries(values.map((value, i) => [fields[i], value]))}, index);
+      return parseElement({ type: entry[1].trim(), ...Object.fromEntries(values.map((value, i) => [fields[i], value])) }, index);
     });
   };
-  return {a: parseMacro('A'), b: parseMacro('B')};
+  return { a: parseMacro('A'), b: parseMacro('B') };
 }
 
 export function transformLayoutToDefString(layout: Layout): string {
@@ -142,8 +145,8 @@ ${layout[side].map(el => {
   return `${macro('a')}\n\n${macro('b')}`;
 }
 
-export function renderShape({ctx, element}: {ctx: CanvasRenderingContext2D; element: Element}) {
-  const {x1, y1, x2, y2, shape, rotation = 0} = element;
+export function renderShape({ ctx, element }: { ctx: CanvasRenderingContext2D; element: Element }) {
+  const { x1, y1, x2, y2, shape, rotation = 0 } = element;
   if ((shape === ElementShape.GP_SHAPE_ELLIPSE || shape === ElementShape.GP_SHAPE_ARC) && x2 < 0) return;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -176,23 +179,31 @@ export function renderShape({ctx, element}: {ctx: CanvasRenderingContext2D; elem
       ctx.arc(x1, y1, x2, rotation * Math.PI / 180, (element.angleEnd ?? 0) * Math.PI / 180);
       if (element.closed) ctx.closePath();
       break;
-    case ElementShape.GP_SHAPE_PILL:
+    case ElementShape.GP_SHAPE_PILL: {
+      const horizontal = x2 - x1 >= y2 - y1;
+      const halfWidth = (x2 - x1) / 2;
+      const halfHeight = (y2 - y1) / 2;
+      const cap = Math.abs(horizontal ? halfHeight : halfWidth);
+      const halfLong = (horizontal ? halfWidth : halfHeight) - (horizontal ? halfHeight : halfWidth);
       ctx.save();
       ctx.translate((x1 + x2) / 2, (y1 + y2) / 2);
-      ctx.rotate(rotation * Math.PI / 180);
-      ctx.roundRect(-(x2 - x1) / 2, -(y2 - y1) / 2, x2 - x1, y2 - y1, Math.min(Math.abs(x2 - x1), Math.abs(y2 - y1)) / 2);
+      ctx.rotate((rotation + (horizontal ? 0 : 90)) * Math.PI / 180);
+      ctx.arc(halfLong, 0, cap, -Math.PI / 2, Math.PI / 2);
+      ctx.arc(-halfLong, 0, cap, Math.PI / 2, Math.PI * 1.5);
+      ctx.closePath();
       ctx.restore();
       break;
+    }
   }
   ctx.stroke();
 }
 
-export function renderElement({ctx, element}: {ctx: CanvasRenderingContext2D; element: Element}) {
+export function renderElement({ ctx, element }: { ctx: CanvasRenderingContext2D; element: Element }) {
   if (element.type === ElementType.GP_ELEMENT_LEVER) {
-    const circle = {...element, shape: ElementShape.GP_SHAPE_ELLIPSE};
-    renderShape({ctx, element: circle});
-    renderShape({ctx, element: {...circle, x2: Math.floor(element.x2 * 0.75)}});
+    const circle = { ...element, shape: ElementShape.GP_SHAPE_ELLIPSE };
+    renderShape({ ctx, element: circle });
+    renderShape({ ctx, element: { ...circle, x2: Math.floor(element.x2 * 0.75) } });
   } else {
-    renderShape({ctx, element});
+    renderShape({ ctx, element });
   }
 }
